@@ -28,6 +28,8 @@ stability gate (day long soaks, loss injection) is deferred and still owed. See
 | UDP | `nn/nn_udp.[ch]` | sockets with queued buffers, blocking or callback receive, zero copy variants |
 | DHCP | `nn/nn_dhcp.[ch]` | client: discover, request, bind, renew, rebind, NAK, lease confirmed on a link return |
 | DNS | `nn/nn_dns.[ch]` | stub resolver: A records, retries, small cache, blocking or callback |
+| DHCP server | `nn/nn_dhcpd.[ch]` | `NN_CFG_DHCPD`: a pool of consecutive addresses keyed by hardware address, offer/ack/nak, decline, release, inform, unicast or broadcast replies, lease expiry; for the configuration portal's access point, nothing of it without the flag |
+| catch-all DNS | `nn/nn_dnsd.[ch]` | `NN_CFG_DNSD`: every A query answered with one address, other types with an empty answer; the portal's redirect |
 | TCP | `nn/nn_tcp.[ch]` | caller owned sockets and rings, listen/accept/connect/send/recv/close, RFC 5681 congestion control, RFC 6298 timer, TIME_WAIT table |
 | checksum | `nn/nn_cksum.[ch]` | RFC 1071, portable |
 | timers | `nn/nn_timer.[ch]` | sorted list run by the net task |
@@ -65,12 +67,17 @@ the real board with no network hardware: it speaks SLIP on UART0 at 921 600 baud
 printing the text the board writes between frames. The whole test set runs against the
 Linux kernel that way at about 88 kB/s each way, the line rate.
 
-Host tests: `test_buf`, `test_ip`, `test_udp` and `test_tcp` feed synthetic frames into
+Host tests: `test_buf`, `test_ip`, `test_udp`, `test_tcp` and `test_dhcpd` (the DHCP
+server and the catch-all DNS: the exchanges of RFC 2131, expiry, malformed messages and
+10 000 mutations) feed synthetic frames into
 the stack on the POSIX layer under ASan and UBSan; `test_fuzz` mutates frames of every
 protocol (200 000 by default, `NN_FUZZ_ITERS` and `NN_FUZZ_SEED` to change) with a live
 connection in place; `test_slip` checks the SLIP framing; `test_net` runs the real net task on the nornOS host port with
 loopback, UDP and a TCP echo task; `test_tap` does ping, UDP, DNS, TCP echo, a passive
 open, 2 MB each way, an HTTP GET and a refused connect against the Linux kernel.
+
+`tools/dhcpd_tap_test.sh` runs the DHCP server against the Linux kernel: `test_dhcpd_tap`
+serves on the TAP while busybox's `udhcpc` (sudo) takes an address and `dig` asks the DNS.
 
 `NORNOS=/path/to/nornOS` if it is not next to this repository.
 
@@ -96,7 +103,8 @@ With nornSHELL in the application (`nosh.mk` among its `MODULES`), nornnet.mk al
 compiles `cmd/nn_cmd_net.c`, and `nosh_add(&nn_cmd_net)` puts the stack on the console:
 `net` (devices, addresses, DHCP state, DNS server, buffers), `net stats`, `net sockets`,
 `net arp [flush]`, `net dhcp renew|release|start`, `net addr <ip> <mask> [gw]`, `net dns
-[<server>]`, `net resolve <name>` and `net ping <host> [count]`; see `cmd/nn_cmd.h`.
+[<server>]`, `net resolve <name>`, `net ping <host> [count]` and, with `NN_CFG_DHCPD`,
+`net dhcpd` (the server's counters and leases); see `cmd/nn_cmd.h`.
 Nothing it sets is persistent, and it knows no configuration store: that is the
 application's business. Without the shell none of it is compiled and the image is the
 same byte for byte; the three read accessors it needs in the stack (`nn_tcpFirst`,

@@ -27,7 +27,7 @@ NORNOS_SRC = $(NN_SRC) os/nn_os_nornos.c drv/nn_drv_loop.c drv/nn_drv_tap.c host
              $(wildcard $(NORNOS)/kernel/*.c) $(wildcard $(NORNOS)/port/host/*.c)
 NORNOS_INC = -I$(NORNOS)/kernel -I$(NORNOS)/port/host
 
-HOST_TESTS = $(BUILD)/test_buf $(BUILD)/test_ip $(BUILD)/test_udp $(BUILD)/test_tcp $(BUILD)/test_slip $(BUILD)/test_fuzz $(BUILD)/test_net $(BUILD)/test_tap
+HOST_TESTS = $(BUILD)/test_buf $(BUILD)/test_ip $(BUILD)/test_udp $(BUILD)/test_tcp $(BUILD)/test_slip $(BUILD)/test_fuzz $(BUILD)/test_dhcpd $(BUILD)/test_net $(BUILD)/test_tap
 
 # The `net` command needs nosh (nornSHELL, default: next to this repository); the test is
 # skipped when that checkout is not there.
@@ -42,7 +42,7 @@ NOSH_SRC = $(NORNSHELL)/src/nosh.c $(NORNSHELL)/src/nosh_out.c
 all: host-test
 
 
-$(BUILD)/test_buf $(BUILD)/test_ip $(BUILD)/test_udp $(BUILD)/test_tcp $(BUILD)/test_slip $(BUILD)/test_fuzz: $(BUILD)/test_%: test/test_%.c $(POSIX_SRC) $(wildcard nn/*.h os/*.h drv/*.h test/*.h test/*/nn_config.h)
+$(BUILD)/test_buf $(BUILD)/test_ip $(BUILD)/test_udp $(BUILD)/test_tcp $(BUILD)/test_slip $(BUILD)/test_fuzz $(BUILD)/test_dhcpd: $(BUILD)/test_%: test/test_%.c $(POSIX_SRC) $(wildcard nn/*.h os/*.h drv/*.h test/*.h test/*/nn_config.h)
 	@mkdir -p $(BUILD)
 	$(HOSTCC) $(HOST_FLAGS) -DNN_OS_POSIX -Itest/test_$* -Itest -o $@ $< $(POSIX_SRC) -lpthread
 

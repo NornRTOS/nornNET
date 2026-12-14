@@ -48,6 +48,15 @@ typedef struct nn_arpInfo
     const char *devName;
 } nn_arpInfo_t;
 
+#if NN_CFG_DHCPD
+/** Enter \a ip at \a mac on \a pDev as resolved, as if a reply had come in: for a
+    protocol that knows the pair before any ARP exchange (the DHCP server offering an
+    address to a hardware address). Compiled with the server only: a third caller of the
+    table's helpers changes how gcc inlines them, and the station image is to stay the
+    same to the byte without the server. */
+void nn_arpLearn(nn_netdev_t *pDev, nn_ip4_t ip, const uint8_t *mac);
+#endif
+
 /** Entry \a index of the table (0 .. NN_CFG_ARP_ENTRIES-1) into \a pOut; false beyond
     the table or when the entry is free. With the stack lock. */
 bool nn_arpEntry(uint8_t index, nn_arpInfo_t *pOut);

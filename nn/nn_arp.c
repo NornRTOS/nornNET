@@ -257,6 +257,23 @@ nn_err_t nn_arpRequest(nn_netdev_t *pDev, nn_ip4_t ip)
     return sendRequest(pE);
 }
 
+#if NN_CFG_DHCPD
+void nn_arpLearn(nn_netdev_t *pDev, nn_ip4_t ip, const uint8_t *mac)
+{
+    entry_t *pE = find(ip);
+    if(pE == NULL)
+    {
+        pE = allocate();
+        pE->ip = ip;
+        pE->pPending = NULL;
+        pE->retries = 0;
+        pE->state = ST_INCOMPLETE;
+    }
+    pE->pDev = pDev;
+    resolved(pE, mac);
+}
+#endif
+
 void nn_arpFlush(nn_netdev_t *pDev)
 {
     unsigned i;

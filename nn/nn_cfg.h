@@ -153,6 +153,24 @@
 # define NN_CFG_DHCP_HOSTNAME   "nornos"
 #endif
 
+/** DHCP server (nn_dhcpd.[ch]) and catch-all DNS (nn_dnsd.[ch]) for the configuration
+    portal's access point: 0 leaves the files empty. */
+#ifndef NN_CFG_DHCPD
+# define NN_CFG_DHCPD           0
+#endif
+#ifndef NN_CFG_DHCPD_LEASES
+# define NN_CFG_DHCPD_LEASES    4u      /* addresses a server can hand out */
+#endif
+#ifndef NN_CFG_DHCPD_LEASE_S
+# define NN_CFG_DHCPD_LEASE_S   3600ul  /* lease time when nn_dhcpdStart gets 0 */
+#endif
+#ifndef NN_CFG_DHCPD_OFFER_MS
+# define NN_CFG_DHCPD_OFFER_MS  10000ul /* an offer not followed by a request is free again */
+#endif
+#ifndef NN_CFG_DNSD
+# define NN_CFG_DNSD            0
+#endif
+
 /** Keep per device and per protocol counters. */
 #ifndef NN_CFG_STATS
 # define NN_CFG_STATS           1

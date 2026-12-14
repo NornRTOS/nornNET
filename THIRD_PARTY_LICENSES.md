@@ -1,7 +1,7 @@
 # Third-party components
 
-Components of third parties included with nornRTOS, which are not part of the Licensed
-Work under LICENSE.md and are licensed under their own terms.
+Components of third parties included with nornRTOS, which are not covered by
+LICENSE.md (Apache License 2.0) and are licensed under their own terms.
 
 | component | where | licence | notes |
 |---|---|---|---|

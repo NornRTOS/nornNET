@@ -16,6 +16,9 @@
 #include "nn_udp.h"
 #include "nn_dhcp.h"
 #include "nn_dns.h"
+#if NN_CFG_DHCPD
+#include "nn_dhcpd.h"
+#endif
 #include "nn_buf.h"
 #include "nn_os.h"
 
@@ -548,6 +551,66 @@ static void cmdDhcp(const char *pSub)
 }
 
 
+#if NN_CFG_DHCPD
+/* ---- net dhcpd ----------------------------------------------------------------------- */
+
+/** The running DHCP servers and their leases. */
+static void cmdDhcpd(void)
+{
+    const nn_dhcpd_t *pD;
+    char s[16];
+    nn_lock();
+    pD = nn_dhcpdFirst();
+    if(pD == NULL)
+    {
+        nn_unlock();
+        nosh_putsP(NOSH_STR("no dhcp server running"));
+        nosh_putEol();
+        return;
+    }
+    for(; pD != NULL; pD = pD->pNext)
+    {
+        nn_dhcpdStats_t st;
+        uint8_t i;
+        nn_dhcpdGetStats(pD, &st);
+        nosh_putsP(NOSH_STR("dhcpd on "));
+        nosh_puts(pD->pIf->pDev->name);
+        nosh_putsP(NOSH_STR(": "));
+        nosh_puts(nn_ip4ToStr(s, pD->first));
+        nosh_putsP(NOSH_STR(" +"));
+        nosh_putU32(pD->count);
+        nosh_putsP(NOSH_STR(", lease "));
+        nosh_putU32(pD->leaseS);
+        nosh_putsP(NOSH_STR(" s; "));
+        nosh_putU32(st.discovers); nosh_putsP(NOSH_STR(" discover "));
+        nosh_putU32(st.requests); nosh_putsP(NOSH_STR(" request "));
+        nosh_putU32(st.offers); nosh_putsP(NOSH_STR(" offer "));
+        nosh_putU32(st.acks); nosh_putsP(NOSH_STR(" ack "));
+        nosh_putU32(st.naks); nosh_putsP(NOSH_STR(" nak, "));
+        nosh_putU32(st.poolFull); nosh_putsP(NOSH_STR(" refused, "));
+        nosh_putU32(st.rxBad); nosh_putsP(NOSH_STR(" bad"));
+        nosh_putEol();
+        for(i = 0; i < pD->count; ++i)
+        {
+            nn_dhcpdLease_t l;
+            uint32_t rem;
+            if(!nn_dhcpdLease(pD, i, &l, &rem)  ||  l.state == NN_DHCPD_FREE)
+                continue;
+            nosh_putsP(NOSH_STR("  "));
+            nosh_puts(nn_ip4ToStr(s, nn_dhcpdAddr(pD, i)));
+            nosh_putc(' ');
+            putMac(l.mac);
+            nosh_putsP(l.state == NN_DHCPD_BOUND ? NOSH_STR(" bound ") : l.state == NN_DHCPD_OFFERED ? NOSH_STR(" offered ") : NOSH_STR(" declined "));
+            nosh_putU32(rem);
+            nosh_putsP(NOSH_STR(" s"));
+            nosh_putEol();
+        }
+    }
+    nn_unlock();
+}
+#endif  /* NN_CFG_DHCPD */
+
+
 /* ---- net addr ------------------------------------------------------------------------ */
 
 static void cmdAddr(uint8_t argc, const char *const argv[])
@@ -740,6 +803,10 @@ static void cmdNet(uint8_t argc, const char *const argv[])
         cmdArp(false);
     else if(nosh_strEqP(argv[1], NOSH_STR("arp"))  &&  argc == 3  &&  nosh_strEqP(argv[2], NOSH_STR("flush")))
         cmdArp(true);
+#if NN_CFG_DHCPD
+    else if(nosh_strEqP(argv[1], NOSH_STR("dhcpd"))  &&  argc == 2)
+        cmdDhcpd();
+#endif
     else if(nosh_strEqP(argv[1], NOSH_STR("dhcp"))  &&  argc == 3)
         cmdDhcp(argv[2]);
     else if(nosh_strEqP(argv[1], NOSH_STR("addr")))
@@ -754,8 +821,13 @@ static void cmdNet(uint8_t argc, const char *const argv[])
         cmdPing(argc, argv);
     else
     {
+#if NN_CFG_DHCPD
+        nosh_putsP(NOSH_STR("usage: net [stats | sockets | arp [flush] | dhcp renew|release|start | dhcpd | "
+                            "addr <ip> <mask> [gw] | dns [<server>] | resolve <name> | ping <host> [count]]"));
+#else
         nosh_putsP(NOSH_STR("usage: net [stats | sockets | arp [flush] | dhcp renew|release|start | "
                             "addr <ip> <mask> [gw] | dns [<server>] | resolve <name> | ping <host> [count]]"));
+#endif
         nosh_putEol();
     }
 }
